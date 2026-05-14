@@ -15,7 +15,7 @@
 """Add object ref_count check.
 
 Revision ID: 4d9f3b8e2a1c
-Revises: aac61834ee69, 8b40f767ddcb
+Revises: 6f9c4b7d2e10
 Create Date: 2026-05-14 00:00:00.000000
 """
 from collections.abc import Sequence
@@ -26,13 +26,14 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "4d9f3b8e2a1c"
-down_revision: str | Sequence[str] | None = ("aac61834ee69", "8b40f767ddcb")
+down_revision: str | Sequence[str] | None = "6f9c4b7d2e10"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
     """Upgrade schema."""
+    op.execute("UPDATE objects SET ref_count = 0 WHERE ref_count < 0")
     with op.batch_alter_table("objects", schema=None) as batch_op:
         batch_op.create_check_constraint(
             "ck_objects_ref_count_nonnegative",
