@@ -14,7 +14,6 @@
 # ==============================================================================
 """Flower SQLAlchemy-based ObjectStore implementation."""
 
-
 from sqlalchemy import MetaData
 
 from flwr.proto.message_pb2 import ObjectTree  # pylint: disable=E0611
@@ -70,8 +69,9 @@ class SqlObjectStore(ObjectStore, SqlMixin):
                         "ref_count": 0,
                     },
                 )
+                is_new = bool(rows)
 
-                if rows:
+                if is_new:
                     new_objects.append(obj_id)
                 else:
                     # Object exists: check if unavailable
@@ -81,25 +81,37 @@ class SqlObjectStore(ObjectStore, SqlMixin):
                     )
                     if rows and not rows[0]["is_available"]:
                         new_objects.append(obj_id)
+                    rows = self.query(
+                        "SELECT child_id FROM object_children "
+                        "WHERE parent_id = :parent_id",
+                        {"parent_id": obj_id},
+                    )
+                    existing_child_ids = {row["child_id"] for row in rows}
+                    if existing_child_ids != set(child_ids):
+                        raise ValueError(
+                            f"Object {obj_id} was preregistered with different "
+                            "children."
+                        )
 
                 # Set up child relationships. Refresh ref_count only if this call
                 # actually inserted the edge.
-                for cid in child_ids:
-                    edge_rows = self.query(
-                        "INSERT INTO object_children (parent_id, child_id) "
-                        "VALUES (:parent_id, :child_id) "
-                        "ON CONFLICT (parent_id, child_id) DO NOTHING "
-                        "RETURNING child_id",
-                        {"parent_id": obj_id, "child_id": cid},
-                    )
-                    if edge_rows:
-                        self.query(
-                            "UPDATE objects SET ref_count = ("
-                            "SELECT COUNT(*) FROM object_children "
-                            "WHERE child_id = :object_id"
-                            ") WHERE object_id = :object_id",
-                            {"object_id": cid},
+                if is_new:
+                    for cid in child_ids:
+                        edge_rows = self.query(
+                            "INSERT INTO object_children (parent_id, child_id) "
+                            "VALUES (:parent_id, :child_id) "
+                            "ON CONFLICT (parent_id, child_id) DO NOTHING "
+                            "RETURNING child_id",
+                            {"parent_id": obj_id, "child_id": cid},
                         )
+                        if edge_rows:
+                            self.query(
+                                "UPDATE objects SET ref_count = ("
+                                "SELECT COUNT(*) FROM object_children "
+                                "WHERE child_id = :object_id"
+                                ") WHERE object_id = :object_id",
+                                {"object_id": cid},
+                            )
 
                 # Ensure run mapping
                 self.query(

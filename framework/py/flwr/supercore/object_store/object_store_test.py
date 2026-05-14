@@ -420,6 +420,23 @@ class SqlInMemoryObjectStoreTest(ObjectStoreTest):
         ).get_table_names()
         self.assertNotIn("alembic_version", table_names)
 
+    def test_preregister_rejects_new_children_for_existing_object_id(self) -> None:
+        """Ensure existing SQL objects cannot get new children."""
+        store = self.object_store_factory()
+        parent_id = get_object_id(b"parent")
+        child_id = get_object_id(b"child")
+
+        store.preregister(run_id=1, object_tree=ObjectTree(object_id=parent_id))
+
+        with self.assertRaisesRegex(ValueError, "different children"):
+            store.preregister(
+                run_id=2,
+                object_tree=ObjectTree(
+                    object_id=parent_id,
+                    children=[ObjectTree(object_id=child_id)],
+                ),
+            )
+
 
 class SqlFileBasedObjectStoreTest(ObjectStoreTest):
     """Test SqlObjectStore implementation with file-based database."""
