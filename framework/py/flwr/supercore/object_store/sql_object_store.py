@@ -82,7 +82,7 @@ class SqlObjectStore(ObjectStore, SqlMixin):
                     if rows and not rows[0]["is_available"]:
                         new_objects.append(obj_id)
 
-                # Set up child relationships. Increment ref_count only if this call
+                # Set up child relationships. Refresh ref_count only if this call
                 # actually inserted the edge.
                 for cid in child_ids:
                     edge_rows = self.query(
@@ -94,8 +94,10 @@ class SqlObjectStore(ObjectStore, SqlMixin):
                     )
                     if edge_rows:
                         self.query(
-                            "UPDATE objects SET ref_count = ref_count + 1 "
-                            "WHERE object_id = :object_id",
+                            "UPDATE objects SET ref_count = ("
+                            "SELECT COUNT(*) FROM object_children "
+                            "WHERE child_id = :object_id"
+                            ") WHERE object_id = :object_id",
                             {"object_id": cid},
                         )
 
@@ -211,10 +213,9 @@ class SqlObjectStore(ObjectStore, SqlMixin):
             )
 
         rows = self.query(
-            "UPDATE objects SET ref_count = ref_count "
+            "SELECT 1 FROM objects "
             "WHERE object_id = :object_id AND ref_count = 0 "
-            f"{run_ref_condition}"
-            "RETURNING object_id",
+            f"{run_ref_condition}",
             {"object_id": object_id},
         )
         if not rows:
