@@ -18,6 +18,7 @@ Revision ID: 6f9c4b7d2e10
 Revises: aac61834ee69, 8b40f767ddcb
 Create Date: 2026-05-14 00:00:00.000000
 """
+
 from collections.abc import Sequence
 
 # revision identifiers, used by Alembic.
@@ -30,10 +31,8 @@ depends_on: str | Sequence[str] | None = None
 def upgrade() -> None:
     """Upgrade schema."""
     # No-op merge migration: this revision only merges multiple heads.
-    pass
 
 
 def downgrade() -> None:
     """Downgrade schema."""
     # No-op merge migration: this revision only merges multiple heads.
-    pass
