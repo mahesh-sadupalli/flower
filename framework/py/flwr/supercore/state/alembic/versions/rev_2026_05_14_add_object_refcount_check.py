@@ -14,6 +14,10 @@
 # ==============================================================================
 """Add object ref_count check.
 
+On SQLite, adding the check constraint rebuilds the objects table and copies
+stored object content. Large object stores should expect the upgrade to take
+time and require temporary disk space.
+
 Revision ID: 4d9f3b8e2a1c
 Revises: 6f9c4b7d2e10
 Create Date: 2026-05-14 00:00:00.000000

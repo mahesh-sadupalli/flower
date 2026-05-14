@@ -49,9 +49,6 @@ class SqlObjectStore(ObjectStore, SqlMixin):
         for tree_node in tree_nodes:
             if not is_valid_sha256_hash(tree_node.object_id):
                 raise ValueError(f"Invalid object ID format: {tree_node.object_id}")
-            for child in tree_node.children:
-                if not is_valid_sha256_hash(child.object_id):
-                    raise ValueError(f"Invalid object ID format: {child.object_id}")
 
         with self.session():
             for tree_node in tree_nodes:
@@ -181,7 +178,7 @@ class SqlObjectStore(ObjectStore, SqlMixin):
         return rows[0]["content"] if rows else None
 
     def delete(self, object_id: str) -> None:
-        """Delete an object and its unreferenced descendants from the store."""
+        """Delete an object and descendants, ignoring run registrations."""
         with self.session():
             self._delete_unreferenced(object_id, respect_run_refs=False)
 
@@ -204,7 +201,7 @@ class SqlObjectStore(ObjectStore, SqlMixin):
                 )
 
     def _delete_unreferenced(self, object_id: str, *, respect_run_refs: bool) -> None:
-        """Delete the object if unreferenced, then recurse into descendants that become unreferenced."""
+        """Delete an object if unreferenced, then check each direct child."""
         children = self.query(
             "SELECT child_id FROM object_children WHERE parent_id = :parent_id",
             {"parent_id": object_id},
