@@ -27,7 +27,6 @@ from collections.abc import Sequence
 
 from alembic import op
 
-
 # pylint: disable=no-member
 
 # revision identifiers, used by Alembic.
