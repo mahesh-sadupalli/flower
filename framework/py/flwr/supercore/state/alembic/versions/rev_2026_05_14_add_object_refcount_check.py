@@ -37,7 +37,16 @@ depends_on: str | Sequence[str] | None = None
 
 def upgrade() -> None:
     """Upgrade schema."""
-    op.execute("UPDATE objects SET ref_count = 0 WHERE ref_count < 0")
+    op.execute(
+        """
+        UPDATE objects
+        SET ref_count = (
+            SELECT COUNT(*)
+            FROM object_children
+            WHERE object_children.child_id = objects.object_id
+        )
+        """
+    )
     with op.batch_alter_table("objects", schema=None) as batch_op:
         batch_op.create_check_constraint(
             "ck_objects_ref_count_nonnegative",

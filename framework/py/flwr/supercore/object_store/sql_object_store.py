@@ -178,7 +178,7 @@ class SqlObjectStore(ObjectStore, SqlMixin):
         return rows[0]["content"] if rows else None
 
     def delete(self, object_id: str) -> None:
-        """Delete an object and descendants, ignoring run registrations."""
+        """Delete an object if unreferenced, ignoring run registrations."""
         with self.session():
             self._delete_unreferenced(object_id, respect_run_refs=False)
 
@@ -202,12 +202,6 @@ class SqlObjectStore(ObjectStore, SqlMixin):
 
     def _delete_unreferenced(self, object_id: str, *, respect_run_refs: bool) -> None:
         """Delete an object if unreferenced, then check each direct child."""
-        children = self.query(
-            "SELECT child_id FROM object_children WHERE parent_id = :parent_id",
-            {"parent_id": object_id},
-        )
-        child_ids = [child["child_id"] for child in children]
-
         run_ref_condition = ""
         if respect_run_refs:
             run_ref_condition = (
@@ -215,6 +209,23 @@ class SqlObjectStore(ObjectStore, SqlMixin):
                 "SELECT 1 FROM run_objects WHERE object_id = :object_id"
                 ") "
             )
+
+        rows = self.query(
+            "UPDATE objects SET ref_count = ref_count "
+            "WHERE object_id = :object_id AND ref_count = 0 "
+            f"{run_ref_condition}"
+            "RETURNING object_id",
+            {"object_id": object_id},
+        )
+        if not rows:
+            return
+
+        children = self.query(
+            "SELECT child_id FROM object_children WHERE parent_id = :parent_id",
+            {"parent_id": object_id},
+        )
+        child_ids = [child["child_id"] for child in children]
+
         rows = self.query(
             "DELETE FROM objects "
             "WHERE object_id = :object_id AND ref_count = 0 "
