@@ -419,6 +419,7 @@ class SqlInMemoryObjectStoreTest(ObjectStoreTest):
         ).get_table_names()
         self.assertNotIn("alembic_version", table_names)
 
+
 class SqlFileBasedObjectStoreTest(ObjectStoreTest):
     """Test SqlObjectStore implementation with file-based database."""
 
