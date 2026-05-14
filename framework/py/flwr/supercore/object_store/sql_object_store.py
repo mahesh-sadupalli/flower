@@ -204,7 +204,7 @@ class SqlObjectStore(ObjectStore, SqlMixin):
                 )
 
     def _delete_unreferenced(self, object_id: str, *, respect_run_refs: bool) -> None:
-        """Delete an unreferenced object and any unreferenced descendants."""
+        """Delete the object if unreferenced, then recurse into descendants that become unreferenced."""
         children = self.query(
             "SELECT child_id FROM object_children WHERE parent_id = :parent_id",
             {"parent_id": object_id},
