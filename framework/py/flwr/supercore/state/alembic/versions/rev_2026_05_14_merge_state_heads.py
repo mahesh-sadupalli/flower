@@ -29,7 +29,11 @@ depends_on: str | Sequence[str] | None = None
 
 def upgrade() -> None:
     """Upgrade schema."""
+    # No-op merge migration: this revision only merges multiple heads.
+    pass
 
 
 def downgrade() -> None:
     """Downgrade schema."""
+    # No-op merge migration: this revision only merges multiple heads.
+    pass
