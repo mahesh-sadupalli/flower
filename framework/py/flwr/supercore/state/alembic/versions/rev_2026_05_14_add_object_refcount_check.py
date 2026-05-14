@@ -19,7 +19,7 @@ stored object content. Large object stores should expect the upgrade to take
 time and require temporary disk space.
 
 Revision ID: 93df222d77e1
-Revises: aac61834ee69
+Revises: 154388986f5f
 Create Date: 2026-05-14 13:45:37.855613
 """
 
@@ -32,7 +32,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "93df222d77e1"
-down_revision: str | Sequence[str] | None = "aac61834ee69"
+down_revision: str | Sequence[str] | None = "154388986f5f"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
